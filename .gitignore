@@ -1,0 +1,23 @@
+# build výstupy
+/build/
+/build-*/
+*.o
+*.a
+*.d
+/chip8
+/chip8-sdl
+/chip8-disasm
+/test_runner
+*.exe
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# editory a OS
+.vscode/
+.idea/
+.DS_Store
+.claude/settings.local.json
+.env
