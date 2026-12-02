@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.cc }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc-13, clang-18]
+    env:
+      CC: ${{ matrix.cc }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install SDL2
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libsdl2-dev
+
+      - name: Build (Make, -Werror)
+        run: make WERROR=1 all sdl
+
+      - name: Unit tests (ASan + UBSan)
+        run: make WERROR=1 SANITIZE=1 BUILD=build-asan test
+
+      - name: Smoke test (ASan + UBSan)
+        run: make WERROR=1 SANITIZE=1 BUILD=build-asan smoke
+
+      - name: CMake build with SDL frontend + ctest
+        run: |
+          cmake -S . -B build-cmake -DCHIP8_SDL=ON -DCHIP8_WERROR=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-cmake -j
+          ctest --test-dir build-cmake --output-on-failure
+
+      - name: Demo frame in job summary
+        if: matrix.cc == 'gcc-13'
+        run: |
+          {
+            echo '### bounce.ch8 after 5000 cycles'
+            echo '```'
+            ./build/chip8 --headless --cycles 5000 --dump roms/bounce.ch8
+            echo '```'
+            echo '### Disassembly of bounce.ch8'
+            echo '```asm'
+            ./build/chip8-disasm roms/bounce.ch8
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  mutation:
+    name: mutation test
+    runs-on: ubuntu-24.04
+    env:
+      CC: gcc-13
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Every injected bug must be caught by the tests
+        run: python3 tests/mutation.py
+
+  tools:
+    name: assembler + format
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Assembler tests
+        run: python3 -m unittest discover -s tests -v
+      - name: clang-format check
+        run: |
+          pip install clang-format==18.1.8
+          make format-check
