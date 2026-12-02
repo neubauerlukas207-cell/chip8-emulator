@@ -203,6 +203,10 @@ TEST(subn_sets_not_borrow) {
     steps(&c, 3);
     CHECK_EQ(c.v[0], 0xE0);
     CHECK_EQ(c.v[0xF], 0);
+    BOOT(&c, 0x6044, 0x6144, 0x8017); /* rovnost = žádná výpůjčka */
+    steps(&c, 3);
+    CHECK_EQ(c.v[0], 0);
+    CHECK_EQ(c.v[0xF], 1);
 }
 
 TEST(shr_shifts_vx_and_sets_lsb_flag) {

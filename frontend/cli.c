@@ -114,8 +114,7 @@ int cli_parse(int argc, char **argv, cli_options_t *opt) {
             opt->dump = true;
         } else if (strcmp(a, "--preset") == 0) {
             if (!val) {
-                fprintf(stderr, "error: --preset expects vip or modern
-");
+                fprintf(stderr, "error: --preset expects vip or modern\n");
                 return 2;
             }
             k++; /* hodnota už zpracována výše */
